@@ -16,10 +16,10 @@ const save = (name,w,h,body) => sharp(svg(w,h,body)).png().toFile(join(dir,name+
 const sun = path('M3 14a7 7 0 0 1 14 0Z','#ffd75c')+stroke('M10 1v3 M2 6l2 2 M18 6l-2 2 M1 17h18','#ffe78e',2)
 const moon = path('M11 2A9 9 0 1 0 14 19A12 12 0 0 1 11 2Z','#ffe173')
 const arrow = down => stroke(down?'M20 5v12m-4 -4 4 4 4 -4':'M20 17V5m-4 4 4 -4 4 4','#fff1a5',2.5)
-const bolt = path('M12 3 1 16h7l-2 10 11-15h-7Z','#ffe35a')
-const segments = [[85,73,395,73],[12,143,468,143],[0,265,480,265],[16,333,464,333],[82,380,398,380],
+const bolt = path('M12 3 1 16h7l-2 10 11-15h-7Z','#ffe35a')+text('PWR',37,15,15,'#ffe579',600)
+const segments = [[85,62,395,62],[12,143,468,143],[0,265,480,265],[16,333,464,333],[82,404,398,404],
   [303,67,303,139],[296,149,296,260],[305,205,462,205],[214,269,214,330],
-  [325,269,325,330],[240,340,240,375]]
+  [325,269,325,330],[240,341,240,399]]
 let bg = '<rect width="480" height="480" fill="black"/>'+segments.map(([x,y,a,b])=>stroke(`M${x} ${y}L${a} ${b}`,'#383b3c',1.45)).join('')
 bg += text('~',98,122,15,'#999')
 bg += `<rect x="237" y="156" width="47" height="24" rx="3" fill="#b6b6b6"/>`
@@ -69,15 +69,15 @@ await save('colon_small',7,29,text(':',3.5,14,24,'#e0e2e3'))
 await save('degree',9,29,text('°',4.5,11,18,'#e0e2e3'))
 for(const u of ['C','F']) await save('degree_'+u.toLowerCase(),19,29,text('°'+u,9.5,13,16))
 await save('data_invalid',23,29,text('--',11.5,14,23,'#bababa'))
-await save('bolt',18,29,bolt)
+await save('bolt',56,29,bolt)
 await save('percent',21,29,text('%',10.5,14,23))
 await save('negative',9,29,text('-',4.5,14,22))
 await save('colon',10,74,at(0,0,circ(5,23,3.7,'#eee')+circ(5,46,3.7,'#eee')))
-const sample = {yearDay:'DAY 39 / 365',stepGoal:'108%',alt:'-180m',pressure:'999hPa',weekday:'SUN',date:'2026/02/08',format:'24H',distance:'5.30km',cal:280,steps:8670,hard:'0h',charge:'--',heart:86,rhr:60,hrv:53,sleep:80,stress:73,
+const sample = {yearDay:'39',yearTotal:'365',stepGoal:'108%',alt:'-180m',pressure:'999hPa',weekday:'SUN',date:'2026/02/08',format:'24H',distance:'5.30km',cal:280,steps:8670,hard:'0h',charge:'--',heart:86,rhr:60,hrv:53,sleep:80,stress:73,
   temp:'22°C',wind:7,uvi:4,humidity:42,low:'18°',high:'25°',rise:'06:30',set:'06:30',moonrise:'13:40',moonset:'01:18'}
 let demo=bg+fields.map(([k,x,y,w,z,c])=>text(sample[k],x,y,z,c)).join('')
 for(const p of batteryParts('75')) demo+=at(p.x,p.y,p.name==='bolt'?bolt:p.name==='percent'?text('%',10.5,14,23):digit(p.name.slice(-1),true))
-demo+=weatherFields.map(([k,t,x,y,w,format])=>text(sample[k],x,y,format?24:25,format?'#e0e2e3':undefined)).join('')+at(conditionBox.x,conditionBox.y,weather[5],wxScale)+at(66,340,lunar(21))
+demo+=weatherFields.map(([k,t,x,y,w,format])=>text(sample[k],x,y,format?24:25,format?'#e0e2e3':undefined)).join('')+at(conditionBox.x,conditionBox.y,weather[5],wxScale)+at(66,354,lunar(21))
 for(const [i,n] of [...'100936'].entries()) demo+=at(clockOrigin.x+[0,38,95,133,190,228][i],clockOrigin.y,digit(n,false,i>=4))
 for(const x of [97,192]) demo+=at(x,185,circ(5,23,3.7,'#eee')+circ(5,46,3.7,'#eee'))
 const disk=svg(480,480,`<defs><clipPath id="round"><circle cx="240" cy="240" r="240"/></clipPath></defs><g clip-path="url(#round)">${demo}</g>`)

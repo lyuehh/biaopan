@@ -1,6 +1,6 @@
 {
-  "name": "amber-dial",
-  "version": "2.4.0",
+  "name": "field-gauge",
+  "version": "2.4.2",
   "private": true,
   "scripts": {
     "build": "zeus build",

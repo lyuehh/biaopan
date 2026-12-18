@@ -15,7 +15,7 @@ const pad = n => n<10 ? '0'+n : String(n)
 function yearDay(year,month,date) {
   const leap=year%4===0 && (year%100!==0 || year%400===0)
   const offset=[0,31,59,90,120,151,181,212,243,273,304,334][month-1]
-  return `DAY ${offset+date+(leap && month>2?1:0)} / ${leap?366:365}`
+  return [String(offset+date+(leap && month>2?1:0)),leap?'366':'365']
 }
 const digits = p => [0,1,2,3,4,5,6,7,8,9].map(n=>digitsName(p,n))
 const img = (src,x,y,level=normal) => ui.createWidget(ui.widget.IMG,{src,x,y,show_level:level})
@@ -63,7 +63,7 @@ WatchFace({
       ui.createWidget(ui.widget.IMG_LEVEL,{...conditionBox,image_array:icons,image_length:icons.length,
         type:ui.data_type.WEATHER,show_level:normal})
     } else img('weather_25.png',conditionBox.x,conditionBox.y)
-    ui.createWidget(ui.widget.IMG_LEVEL,{x:66,y:340,w:32,h:32,type:ui.data_type.MOON,
+    ui.createWidget(ui.widget.IMG_LEVEL,{x:66,y:354,w:32,h:32,type:ui.data_type.MOON,
       image_array:Array.from({length:moonCount},(_,i)=>digitsName('moon',i)),image_length:moonCount,show_level:normal})
     const footer=Array.from({length:5},()=>{
       const slot=img('data_invalid.png',240,378)
@@ -80,7 +80,8 @@ WatchFace({
       update('weekday',['MON','TUE','WED','THU','FRI','SAT','SUN'][day-1]||dash)
       const year=time.getFullYear(),month=time.getMonth(),date=time.getDate()
       update('date',`${year}/${pad(month)}/${pad(date)}`)
-      update('yearDay',yearDay(year,month,date))
+      const [ordinal,total]=yearDay(year,month,date)
+      update('yearDay',ordinal); update('yearTotal',total)
       update('format',time.getHourFormat()===sensor.TIME_HOUR_FORMAT_12?(time.getHours()<12?'AM':'PM'):'24H')
       const suffix=(n,unit,min,max)=>{const s=num(n,min,max); return s===dash?s:s+unit}
       update('alt',suffix(read('Barometer','getAltitude'),'m',-500,10000))

@@ -2,9 +2,9 @@
   "configVersion": "v2",
   "app": {
     "appId": 1084731,
-    "appName": "Amber Dial",
+    "appName": "Field Gauge",
     "appType": "watchface",
-    "version": { "code": 8, "name": "2.4.0" },
+    "version": { "code": 10, "name": "2.4.2" },
     "vender": "Amber Studio",
     "description": "A monochrome field dashboard with live weather and activity readouts.",
     "icon": "preview_en.png"
@@ -31,6 +31,6 @@
       "designWidth": 480
     }
   },
-  "i18n": { "en-US": { "appName": "Amber Dial" }, "zh-CN": { "appName": "琥珀时标" } },
+  "i18n": { "en-US": { "appName": "Field Gauge" }, "zh-CN": { "appName": "野外仪表" } },
   "defaultLanguage": "en-US"
 }
