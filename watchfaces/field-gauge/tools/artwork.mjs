@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { fields, captions, weatherFields, conditionBox, batteryParts } from '../watchface/layout.mjs'
 import { moonCount, clockOrigin } from '../watchface/spec.mjs'
+import { shortcuts,hitImage } from '../watchface/shortcuts.mjs'
 
 const dir = fileURLToPath(new URL('../assets/t-rex-3/', import.meta.url))
 const svg = (w,h,s) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`)
@@ -33,6 +34,10 @@ bg += at(232,301,circ(8,4,3.4,'#8fe8ff')+path('M2 20v-5a6 6 0 0 1 12 0v5Z','#77d
 bg += at(280,304,path('M11 19L2 10C-3 2 5 -2 11 4C17 -2 25 2 20 10Z','#ff637f')+stroke('M3 10h4l2-4 3 8 2-4h5','#fff0f4',1.4))
 bg='<rect width="480" height="480" fill="black"/><defs><clipPath id="safe"><circle cx="240" cy="240" r="237.5"/></clipPath></defs><g clip-path="url(#safe)">'+bg+'</g>'
 await save('bg',480,480,bg)
+for(const [, , , ,w,h] of shortcuts){
+  await sharp({create:{width:w,height:h,channels:4,background:{r:0,g:0,b:0,alpha:0}}})
+    .png().toFile(join(dir,hitImage(w,h)))
+}
 const cloud = path('M5 19C-1 19 -1 10 5 9C7 1 17 1 19 8C27 7 30 19 22 19Z','#d4e9ff')+stroke('M7 9q3-7 9-3','#fff',1.4)
 const clear=circ(13,12,7,'#edbc55')+stroke('M13 1v2 M2 12h2 M22 12h3 M13 21v2 M4 4l2 2 M21 4l-2 2 M4 20l2-2 M21 20l-2-2','#edbc55',1.6)
 const night=at(5,2,moon), front=at(3,5,cloud,.82)

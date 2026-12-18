@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import sharp from 'sharp'
 import { moonCount,formatDistance } from '../watchface/spec.mjs'
 import { conditionBox } from '../watchface/layout.mjs'
+import { shortcuts,hitImage,installShortcuts } from '../watchface/shortcuts.mjs'
 
 const dir=fileURLToPath(new URL('../assets/t-rex-3/',import.meta.url))
 async function size(file,w,h){
@@ -14,6 +15,28 @@ for(let i=0;i<29;i++)await size(`weather_${i}.png`,conditionBox.w,conditionBox.h
 for(let i=0;i<moonCount;i++)await size(`moon_${i}.png`,32,32)
 await size('preview_en.png',324,324)
 await size('../../preview.png',480,480)
+const widgets=[], opened=[], messages=[]
+const dataTypes=Object.fromEntries(shortcuts.filter(s=>s[0]==='data'&&s[1]!=='BIO_CHARGE').map((s,i)=>[s[1],i]))
+const router={checkSystemApp:()=>true,launchApp:options=>opened.push(options)}
+shortcuts.filter(s=>s[0]==='app').forEach((s,i)=>{router['SYSTEM_APP_'+s[1]]=100+i})
+installShortcuts({data_type:dataTypes,widget:{BUTTON:1,IMG_CLICK:2},show_level:{ONLY_NORMAL:1},
+  createWidget:(kind,props)=>widgets.push([kind,props])},router,msg=>messages.push(msg))
+for(const [i,[kind,target,x,y,w,h]] of shortcuts.entries()){
+  await size(hitImage(w,h),w,h)
+  assert.ok(x>=0 && y>=0 && x+w<=480 && y+h<=480)
+  for(const [, ,a,b,c,d] of shortcuts.slice(0,i))assert.ok(x+w<=a||a+c<=x||y+h<=b||b+d<=y,'overlap: '+target)
+  const [widget,p]=widgets[i]
+  assert.equal(p.show_level,1)
+  if(kind==='app'){
+    p.click_func()
+    assert.deepEqual(opened.pop(),{appId:router['SYSTEM_APP_'+target],native:true})
+  }else if(target==='BIO_CHARGE'){
+    p.click_func()
+    assert.ok(messages.pop().content)
+  }else{
+    assert.equal(widget,2);assert.equal(p.type,dataTypes[target])
+  }
+}
 for(const [meters,result] of [[0,'0.00km'],[5300,'5.30km'],[9994,'9.99km'],[9999,'10.0km'],[99960,'100km'],[-1,'--']]){
   assert.equal(formatDistance(meters),result)
 }

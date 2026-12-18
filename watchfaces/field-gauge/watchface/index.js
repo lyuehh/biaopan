@@ -1,5 +1,8 @@
 import * as ui from '@zos/ui'
 import * as sensor from '@zos/sensor'
+import * as router from '@zos/router'
+import { showToast } from '@zos/interaction'
+import { installShortcuts } from './shortcuts.mjs'
 import { getScene, SCENE_AOD } from '@zos/app'
 import { getDistanceUnit, DISTANCE_UNIT_IMPERIAL, getTemperatureUnit, TEMPERATURE_UNIT_FAHRENHEIT } from '@zos/settings'
 import { clockOrigin, digitsName, moonCount, formatDistance } from './spec.mjs'
@@ -121,6 +124,7 @@ WatchFace({
       if(interval!==null){clearInterval(interval);interval=null}
     }
     this.stop=pause
+    installShortcuts(ui,router,showToast)
     ui.createWidget(ui.widget.WIDGET_DELEGATE,{resume_call:resume,pause_call:pause})
     resume()
   },

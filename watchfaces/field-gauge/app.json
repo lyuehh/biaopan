@@ -4,7 +4,7 @@
     "appId": 1084731,
     "appName": "Field Gauge",
     "appType": "watchface",
-    "version": { "code": 10, "name": "2.4.2" },
+    "version": { "code": 11, "name": "2.5.0" },
     "vender": "Amber Studio",
     "description": "A monochrome field dashboard with live weather and activity readouts.",
     "icon": "preview_en.png"
