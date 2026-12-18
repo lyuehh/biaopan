@@ -1,0 +1,12 @@
+{
+  "name": "zepp-watchfaces",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["watchfaces/*"],
+  "scripts": {
+    "build": "npm run build --workspaces"
+  },
+  "devDependencies": {
+    "@zeppos/zeus-cli": "1.10.3"
+  }
+}
