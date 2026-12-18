@@ -4,10 +4,10 @@
     "appId": 1084731,
     "appName": "Amber Dial",
     "appType": "watchface",
-    "version": { "code": 7, "name": "2.3.1" },
+    "version": { "code": 8, "name": "2.4.0" },
     "vender": "Amber Studio",
     "description": "A monochrome field dashboard with live weather and activity readouts.",
-    "icon": "icon.png"
+    "icon": "preview_en.png"
   },
   "permissions": [
     "device:os.barometer", "data:user.hd.distance",

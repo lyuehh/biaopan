@@ -1,12 +1,13 @@
 {
   "name": "amber-dial",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "private": true,
   "scripts": {
     "build": "zeus build",
     "dev": "zeus dev",
     "preview": "zeus preview",
-    "artwork": "node tools/artwork.mjs"
+    "artwork": "node tools/artwork.mjs",
+    "check:spec": "node tools/check-spec.mjs"
   },
   "devDependencies": {
     "sharp": "0.33.5"
