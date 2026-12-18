@@ -1,15 +1,15 @@
 // Coordinates are shared by the watch renderer and the 480 px store artwork.
 // Each field is [key, horizontal center, vertical center, width, font size, color].
 export const fields = [
-  ['yearDay',240,34,170,20,'#cac5b6'], ['stepGoal',332,368,136,29,'#a5db95'],
+  ['yearDay',240,34,170,20,'#ede7d6'], ['stepGoal',332,368,136,29,'#adff87'],
   ['alt',381,87,91,26], ['pressure',386,121,105,26],
-  ['weekday',53,168,55,25,'#dd8154'], ['date',160,168,141,23,'#bfbfbf'],
+  ['weekday',53,168,55,25,'#ffab67'], ['date',160,168,141,23,'#bfbfbf'],
   ['format',260,168,47,19,'#151515'],
   ['distance',348,165,89,23], ['cal',428,165,61,25],
   ['steps',343,224,87,25], ['hard',425,224,64,23],
-  ['pai',245,286,49,26], ['heart',291,286,50,26],
+  ['heart',291,286,50,26],
   ['rhr',362,286,55,26],
-  ['sleep',135,368,58,28], ['stress',203,368,62,28], ['battery',249,433,65,24]
+  ['sleep',135,368,58,28], ['stress',203,368,62,28]
 ]
 // The firmware renders these from its weather cache even without a companion app.
 export const weatherFields = [
@@ -18,13 +18,29 @@ export const weatherFields = [
   ['low','WEATHER_LOW',70,122,51,'degree'], ['high','WEATHER_HIGH',125,122,51,'degree'],
   ['rise','SUN_RISE',83,284,67,'time'], ['set','SUN_SET',177,284,67,'time'],
   ['moonrise','MOON_RISE',83,314,67,'time'], ['moonset','MOON_SET',177,314,67,'time'],
-  ['hrv','HRV',423,286,55]
+  ['hrv','HRV',423,286,55], ['charge','BIO_CHARGE',245,286,49]
 ]
 export const captions = [
-  ['WIND',252,88,14,'#aaaeb1'], ['UVI',168,122,20,'#9870e8'], ['%',288,122,19,'#bcbfc1'],
-  ['DISTANCE',347,193,15,'#dfc66b'], ['KCAL',428,193,15,'#df8d75'],
-  ['STEPS',343,251,16,'#87cd8c'], ['GO HARD',425,251,15,'#c3d36e'],
-  ['RHR',362,316,16,'#e25d66'], ['HRV',423,316,16,'#90c3dc'],
-  ['SLEEP',135,394,15,'#a685dc'], ['STRESS',203,394,15,'#8ecdbd'], ['STEP GOAL',332,394,15,'#87cd8c']
+  ['WIND',252,88,14,'#d5dcdf'], ['UVI',168,122,20,'#d3a5ff'], ['%',288,122,19,'#dee7ea'],
+  ['DISTANCE',347,193,15,'#ffe579'], ['KCAL',428,193,15,'#ffa788'],
+  ['STEPS',343,251,16,'#9cffad'], ['GO HARD',425,251,15,'#e5fa82'],
+  ['RHR',362,316,16,'#ff919b'], ['HRV',423,316,16,'#a0e7ff'],
+  ['SLEEP',135,394,15,'#dcbaff'], ['STRESS',203,394,15,'#9effdf'], ['STEP GOAL',332,394,15,'#9cffad']
 ]
 export const conditionBox = { x:135, y:72, w:32, h:30 }
+
+// Lay out the entire footer, including the bolt and its gap, around x=240.
+export function batteryParts(value) {
+  const parts=[['bolt',18]]
+  if(value==='--') parts.push(['invalid',23])
+  else {
+    for(const n of String(value)) parts.push(['wx-digit-'+n,13])
+    parts.push(['percent',21])
+  }
+  let x=Math.round(240-(parts.reduce((sum,p)=>sum+p[1],0)+5)/2)
+  return parts.map(([name,width],i)=>{
+    const pos={name,width,x,y:430}
+    x+=width+(i===0?5:0)
+    return pos
+  })
+}

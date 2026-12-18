@@ -1,7 +1,7 @@
 import * as ui from '@zos/ui'
 import * as sensor from '@zos/sensor'
 import { getScene, SCENE_AOD } from '@zos/app'
-import { fields, weatherFields, conditionBox } from './layout.mjs'
+import { fields, weatherFields, conditionBox, batteryParts } from './layout.mjs'
 
 const normal = ui.show_level.ONLY_NORMAL
 const aod = ui.show_level.ONLY_AOD
@@ -17,7 +17,7 @@ function yearDay(year,month,date) {
 }
 const digits = p => [0,1,2,3,4,5,6,7,8,9].map(n=>p+n+'.png')
 const img = (src,x,y,level=normal) => ui.createWidget(ui.widget.IMG,{src,x,y,show_level:level})
-const optionalSensors = ['Barometer','Distance','Calorie','Step','FatBurning','Pai','HeartRate','Sleep','Stress','Battery']
+const optionalSensors = ['Barometer','Distance','Calorie','Step','FatBurning','HeartRate','Sleep','Stress','Battery']
 
 function clock(level,seconds) {
   const numbers=digits('time-'), x=seconds?18:153, y=seconds?185:203
@@ -69,6 +69,11 @@ WatchFace({
         type:ui.data_type.WEATHER,show_level:normal})
     } else img('wx-unknown.png',conditionBox.x,conditionBox.y)
     const moon=img('moon-0.png',65,354)
+    const footer=Array.from({length:5},()=>{
+      const slot=img('invalid.png',240,430)
+      slot.setProperty(ui.prop.VISIBLE,false)
+      return slot
+    })
     const update=(k,value)=>{
       if(cache[k]!==value){ views[k].setProperty(ui.prop.TEXT,value); cache[k]=value }
     }
@@ -91,13 +96,22 @@ WatchFace({
       update('steps',num(steps))
       update('stepGoal',valid(steps)&&steps>=0&&valid(goal)&&goal>0?Math.floor(steps*100/goal)+'%':dash)
       for(const [k,s,m,lo,hi] of [['cal','Calorie','getCurrent',0,99999],
-        ['heart','HeartRate','getLast',1,255],['rhr','HeartRate','getResting',1,255],['pai','Pai','getTotal',0,999]]) {
+        ['heart','HeartRate','getLast',1,255],['rhr','HeartRate','getResting',1,255]]) {
         update(k,num(read(s,m),lo,hi))
       }
       read('Sleep','updateInfo')
       const sleep=read('Sleep','getInfo'), stress=read('Stress','getCurrent')
       update('sleep',num(sleep&&sleep.score,1,100)); update('stress',num(stress&&stress.value,1,100))
-      update('battery',suffix(read('Battery','getCurrent'),'%',0,100))
+      const battery=num(read('Battery','getCurrent'),0,100)
+      if(cache.battery!==battery){
+        const parts=batteryParts(battery)
+        footer.forEach((slot,i)=>{
+          const p=parts[i]
+          if(p)slot.setProperty(ui.prop.MORE,{x:p.x,y:p.y,src:p.name+'.png',w:p.width,h:29})
+          slot.setProperty(ui.prop.VISIBLE,!!p)
+        })
+        cache.battery=battery
+      }
       // Approximate phase from the Jan 2000 new moon; not a moonrise prediction.
       const phase=((Math.round((now-947182440000)/86400000/29.53059*8)%8)+8)%8
       if(cache.phase!==phase){moon.setProperty(ui.prop.SRC,'moon-'+phase+'.png');cache.phase=phase}
