@@ -1,7 +1,7 @@
 {
   "configVersion": "v2",
   "app": {
-    "appId": 1084731,
+    "appId": 1142538,
     "appName": "Field Gauge",
     "appType": "watchface",
     "version": { "code": 11, "name": "2.5.0" },
