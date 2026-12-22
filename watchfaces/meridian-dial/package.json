@@ -1,0 +1,13 @@
+{
+  "name": "meridian-dial",
+  "version": "1.7.0",
+  "private": true,
+  "scripts": {
+    "artwork": "node tools/artwork.mjs",
+    "check:spec": "node tools/check-spec.mjs",
+    "build": "zeus build",
+    "dev": "zeus dev",
+    "preview": "zeus preview"
+  },
+  "devDependencies": { "sharp": "0.33.5" }
+}

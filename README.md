@@ -7,6 +7,7 @@
 | 工作区 | 表盘 | 目标设备 |
 | --- | --- | --- |
 | `field-gauge` | [野外仪表](watchfaces/field-gauge/README.md) | Amazfit T-Rex 3（480 × 480） |
+| `meridian-dial` | [子午仪](watchfaces/meridian-dial/README.md) | Amazfit T-Rex 3（480 × 480） |
 
 ## 常用命令
 
