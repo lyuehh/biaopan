@@ -1,7 +1,7 @@
 {
   "configVersion": "v2",
   "app": {
-    "appId": 1142639,
+    "appId": 1143515,
     "appName": "Meridian Dial",
     "appType": "watchface",
     "version": { "code": 11, "name": "1.10.0" },
