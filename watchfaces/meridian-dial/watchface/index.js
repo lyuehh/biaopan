@@ -5,7 +5,7 @@ import { showToast } from '@zos/interaction'
 import { installShortcuts } from './shortcuts.mjs'
 import { getScene, SCENE_AOD } from '@zos/app'
 import { getDistanceUnit, DISTANCE_UNIT_IMPERIAL } from '@zos/settings'
-import { fields, metrics, fonts, clock, levels, goalPercent, distance, sleepTime, weekday, batterySlot, batteryState, warm } from './layout.mjs'
+import { fields, metrics, fonts, clock, separators, levels, goalPercent, distance, sleepTime, weekday, batterySlot, batteryState, warm } from './layout.mjs'
 
 const normal=ui.show_level.ONLY_NORMAL, aod=ui.show_level.ONLY_AOD
 const images=(g,n)=>Array.from({length:n},(_,i)=>`${g}_${i}.png`)
@@ -20,7 +20,7 @@ function drawClock(level){
       p[key+'_'+attr]=v
   }
   ui.createWidget(ui.widget.IMG_TIME,p)
-  img('separator.png',115,177,level)
+  for(const [x,y] of (level===aod?separators.slice(0,1):separators))img('separator.png',x,y,level)
 }
 
 WatchFace({
@@ -58,8 +58,7 @@ WatchFace({
     const time=new sensor.Time(), read=(k,f)=>safe(()=>devices[k][f]())
     let timer=null,statsMinute=-1
     function refresh(){
-      const h=time.getHours(),mm=time.getMonth(),dd=time.getDate()
-      set('period',time.getHourFormat()===sensor.TIME_HOUR_FORMAT_12?(h<12?'上午':'下午'):'24H')
+      const mm=time.getMonth(),dd=time.getDate()
       set('week',weekday(time.getDay()))
       const pad=n=>(n<10?'0':'')+n
       set('date',pad(mm)+'月'+pad(dd)+'日')

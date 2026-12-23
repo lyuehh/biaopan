@@ -1,10 +1,10 @@
-export const warm={lemon:'#ffe472',honey:'#ffc152',orange:'#ff9954',peach:'#ffba99',rose:'#ff8294'}
+export const warm={lemon:'#ffdf70',honey:'#ffc152',orange:'#ff8843',peach:'#f4b8a5',rose:'#ff637b',berry:'#862947'}
 // [field, center X, center Y, width, font size, color]
 export const fields = [
   ['goal',289,29,80,18,warm.honey], ['sleepTime',84,116,74,22], ['burnTime',166,116,84,22],
-  ['period',265,201,41,15,'#13171c'], ['week',382,203,139,21],
-  ['date',382,242,146,27],
-  ['distanceUnit',150,306,66,15,'#0b1519'], ['distance',150,337,79,24],
+  ['week',401,203,116,21],
+  ['date',401,242,122,24],
+  ['distanceUnit',150,306,66,15,'#ffe2c1'], ['distance',150,337,79,24],
   ['stressLabel',128,407,81,15,'#cacbd0'], ['min',220,408,40,20,warm.lemon],
   ['max',264,408,40,20,warm.rose], ['battery',298,443,56,20],
   ['sleep',329,337,79,25], ['rhr',367,382,50,25]
@@ -23,9 +23,10 @@ export const metrics = [
 export const fonts = {
   main:[14,32,25,'#f4f5f6'], small:[11,27,20,'#f4f5f6'],
   cold:[11,26,20,warm.lemon], hot:[11,26,20,warm.rose],
-  time:[46,94,96,'#fafafa'], sec:[22,47,43,'#d7d7da']
+  time:[46,94,96,'#fafafa']
 }
-export const clock = [['hour',21,177,'time'],['minute',132,177,'time'],['second',243,216,'sec']]
+export const clock = [['hour',20,177,'time'],['minute',128,177,'time'],['second',236,177,'time']]
+export const separators=clock.slice(0,2).map(([,x,y])=>[x+2*fonts.time[0]+1,y])
 export const batterySlot={x:163,y:436,w:40,h:14}
 export function batteryState(raw){
   if(!Number.isFinite(raw)||raw<0||raw>100)return {text:'--',width:0}
@@ -33,7 +34,7 @@ export function batteryState(raw){
   return {text:pct+'%',width:pct===0?0:Math.max(1,Math.round(batterySlot.w*pct/100))}
 }
 export const levels = [['weather','WEATHER',102,51,36,34,29]]
-export const tabs = [[62,'步数',warm.lemon],[150,'',warm.honey],[240,'卡路里',warm.orange],[329,'睡眠评分',warm.peach],[417,'HBC',warm.rose]]
+export const tabs = [[62,'步数',warm.lemon],[150,'','#844526'],[240,'卡路里',warm.orange],[329,'睡眠评分',warm.berry,'#fff0f3'],[417,'HBC',warm.rose]]
 
 export function sleepTime(minutes) {
   if(!Number.isInteger(minutes)||minutes<=0||minutes>1440)return '--'

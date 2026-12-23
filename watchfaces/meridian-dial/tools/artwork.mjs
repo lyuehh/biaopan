@@ -2,7 +2,7 @@ import sharp from 'sharp'
 import { zones,hitImage } from '../watchface/shortcuts.mjs'
 import { mkdir, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { fields, metrics, fonts, clock, levels, tabs, sleepTime, weekday, batterySlot, batteryState, warm } from '../watchface/layout.mjs'
+import { fields, metrics, fonts, clock, separators, levels, tabs, sleepTime, weekday, batterySlot, batteryState, warm } from '../watchface/layout.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url)), out=root+'assets/t-rex-3/'
 await mkdir(out,{recursive:true})
@@ -16,13 +16,12 @@ const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
 const save=(name,w,h,s)=>sharp(svg(w,h,s)).png().toFile(out+name+'.png')
 const round=s=>`<defs><clipPath id="disk"><circle cx="240" cy="240" r="237.5"/></clipPath></defs><g clip-path="url(#disk)">${s}</g>`
 let bg=[42,93,166,281,359].map(y=>line(0,y,480,y)).join('')+line(0,427,207,427)+line(273,427,480,427)
-for(const [x,y,h] of [[122,93,73],[210,93,73],[321,93,73],[306,180,85],[181,359,68],[302,359,68]])bg+=line(x,y,x,y+h)
+for(const [x,y,h] of [[122,93,73],[210,93,73],[321,93,73],[337,180,85],[181,359,68],[302,359,68]])bg+=line(x,y,x,y+h)
 bg+=text('步数目标',190,29,16,warm.honey)
 bg+=text('·',265,69,17,'#a6a6a7')+text('风力',326,69,15)
 bg+=text('睡眠时长',84,146,15,warm.peach)+text('燃脂时间',166,146,15,warm.orange)
 for(const [s,x,y,c] of [['日出',232,115,warm.honey],['日落',232,145,warm.honey],['紫外',349,115,warm.peach],['湿度',349,145,warm.peach]])bg+=text(s,x,y,15,c,700)
-bg+=rect(246,191,38,21,'#d1d4dc',4)
-for(const [x,label,c] of tabs)bg+=rect(x-32,295,64,22,c,4)+text(label,x,306,15,'#101316',700)
+for(const [x,label,c,ink='#101316'] of tabs)bg+=rect(x-32,295,64,22,c,4)+text(label,x,306,15,ink,700)
 bg+=dot(110,375,4.4,warm.peach)+`<path d="M101 389q0-16 10-10l3 6 6-6 3 3-9 10-5-6-1 5Z" fill="${warm.peach}"/>
 <path d="M224 389l-9-9c-6-8 4-13 9-6 5-7 15-2 9 6Z" fill="${warm.rose}"/>`
 bg+=text('▾',194,409,12,'#acafb2')+text('·',242,408,19)+text('▴',287,409,12,'#acafb2')
@@ -46,7 +45,7 @@ const roundedDigits=[
   'M12 81C29 73 38 55 38 34C38 5 7 4 7 32C7 55 30 60 38 41'
 ]
 function glyph(group,k){
-  const [digitW,h,z,color]=fonts[group], big=group==='time'||group==='sec'
+  const [digitW,h,z,color]=fonts[group], big=group==='time'
   if(big){
     return {w:digitW,h,body:`<path d="${roundedDigits[Number(k)]}" transform="scale(${digitW/46} ${h/94})" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`}
   }
@@ -54,20 +53,22 @@ function glyph(group,k){
   const body=`<g transform="translate(${w/2} 0)">${text(s,0,h/2,k==='grade'?15:z,color,700)}</g>`
   return {w,h,body}
 }
-for(const group of Object.keys(fonts))for(const k of [...'0123456789',...(group==='time'||group==='sec'?[]:Object.keys(symbols))]){
+for(const group of Object.keys(fonts))for(const k of [...'0123456789',...(group==='time'?[]:Object.keys(symbols))]){
   const {w,h,body}=glyph(group,k); await save(group+'_'+k,w,h,body)
 }
 const colon=dot(7,32,4,'#fafafa')+dot(7,63,4,'#fafafa')
 await save('separator',14,94,colon)
 // Remove the retired generated atlas when upgrading an existing workspace.
 for(let i=0;i<30;i++)await rm(out+`moon_${i}.png`,{force:true})
+for(let i=0;i<10;i++)await rm(out+`sec_${i}.png`,{force:true})
+for(const src of ['tap_290x113.png','tap_152x113.png'])await rm(out+src,{force:true})
 for(const [name,,, ,w,h,count] of levels)for(let i=0;i<count;i++){
   const filename=name+'_'+i+'.png'
   await sharp(root+'../field-gauge/assets/t-rex-3/'+filename).resize(w,h,{fit:'contain',background:'#00000000'})
     .recomb([[.68,.44,.10],[.19,.71,.12],[.08,.12,.60]]).png().toFile(out+filename)
 }
 const battery=batteryState(75)
-const sample={goal:'108%',sleepTime:sleepTime(452),burnTime:'35分',period:'上午',week:weekday(7),date:'02月08日',distanceUnit:'公里',distance:'5.30',stressLabel:'压力正常',min:'56',max:'94',battery:battery.text,sleep:'82',rhr:'60',
+const sample={goal:'108%',sleepTime:sleepTime(452),burnTime:'35分',week:weekday(7),date:'02月08日',distanceUnit:'公里',distance:'5.30',stressLabel:'压力正常',min:'56',max:'94',battery:battery.text,sleep:'82',rhr:'60',
   temp:'22c',low:'16d',high:'25d',wind:'2级',rise:'06:30',set:'06:30',uv:'4',humidity:'42%',steps:'8670',cal:'280',charge:'67',stress:'47',hr:'86'}
 let demo=rect(0,0,480,480,'black')+bg+rect(bx,by,battery.width,bh,warm.honey)
 for(const [k,x,y,,size,c] of fields)demo+=text(sample[k],x,y,size,c)
@@ -79,7 +80,7 @@ for(const [k,,x,y,group] of metrics){
 }
 for(const [key,x,y,g] of clock)for(const [i,n] of [...({hour:'10',minute:'09',second:'36'})[key]].entries())
   demo+=put(glyph(g,n).body,x+i*fonts[g][0],y)
-demo+=put(colon,115,177)
+for(const [x,y] of separators)demo+=put(colon,x,y)
 const layers=[{input:svg(480,480,round(demo))},...levels.map(([key,,left,top])=>({input:out+key+'_0.png',left,top}))]
 const png=await sharp({create:{width:480,height:480,channels:4,background:'#00000000'}}).composite(layers).png().toBuffer()
 for(const [size,path] of [[480,root+'preview.png'],[324,out+'preview_en.png'],[360,root+'preview-360.png']])

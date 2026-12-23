@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import { zones,hitImage,installShortcuts } from '../watchface/shortcuts.mjs'
-import { clock, distance, fields, fonts, levels, goalPercent, metrics, weekday, sleepTime, batterySlot, batteryState } from '../watchface/layout.mjs'
+import { clock, separators, distance, fields, fonts, levels, goalPercent, metrics, weekday, sleepTime, batterySlot, batteryState } from '../watchface/layout.mjs'
 
 const root=new URL('../',import.meta.url),dir='assets/t-rex-3/'
 const png=path=>sharp(decodeURIComponent(new URL(path,root).pathname))
@@ -13,7 +13,7 @@ for(const [name,w] of [['preview.png',480],['preview-360.png',360],[dir+'preview
 const targets={
   STEP:['goal','steps'], WEATHER:['weather','temp','low','high','wind','uv','humidity'],
   SLEEP:['sleepTime','sleep'], FAT_BURNING:['burnTime'], SUN_AND_MOON:['rise','set'],
-  ALARM:['period'], CALENDAR:['week','date'], DISTANCE:['distanceUnit','distance'], CAL:['cal'],
+  CALENDAR:['week','date'], DISTANCE:['distanceUnit','distance'], CAL:['cal'],
   BIO_CHARGE:['charge'], PRESSURE:['stress','stressLabel'], HR:['hr','min','max','rhr'], BATTERY:['battery']
 }
 const tapAt=(x,y)=>zones.find(([,,a,b,w,h])=>x>=a&&x<a+w&&y>=b&&y<b+h)?.[1]
@@ -25,6 +25,14 @@ for(const [dest,keys] of Object.entries(targets))for(const key of keys){
 }
 for(const [x,y,dest] of [[190,29,'STEP'],[184,443,'BATTERY'],[70,217,'ALARM'],[266,240,'ALARM'],[150,145,'FAT_BURNING']])
   assert.equal(tapAt(x,y),dest)
+assert.ok(!fields.some(([key])=>key==='period'))
+assert.deepEqual(clock.map(([k,,y,g])=>[k,y,g]),['hour','minute','second'].map(k=>[k,clock[0][2],'time']))
+assert.equal(separators.length,2)
+for(const [i,[x,y]] of separators.entries()){
+  assert.ok(clock[i][1]+2*fonts.time[0]<=x && x+14<=clock[i+1][1])
+  assert.equal(tapAt(x+7,y+32),'ALARM')
+}
+assert.equal(tapAt(clock[2][1]+2*fonts.time[0]-1,224),'ALARM')
 const pressed=[],opened=[],messages=[]
 const router={checkSystemApp:()=>true,launchApp:o=>opened.push(o)}
 const ui={show_level:{ONLY_NORMAL:1},widget:{IMG_CLICK:1,BUTTON:2},data_type:{},
@@ -84,7 +92,7 @@ const fill=await png('preview.png').extract({left,top,width,height}).removeAlpha
 for(let i=0;i<width*height;i++)assert.equal(fill.readUIntBE(i*3,3),i%width<30?0xffc152:0x232a28)
 for(const image of [dir+'bg.png','preview.png']){
   const pixels=await png(image).removeAlpha().raw().toBuffer()
-  for(const [x,y] of [[240,30],[240,86],[225,174],[290,220],[245,278],[241,291],[240,438]])
+  for(const [x,y] of [[240,30],[240,86],[225,174],[333,220],[245,278],[241,291],[240,438]])
     assert.equal(pixels.readUIntBE((480*y+x)*3,3),0,`${image}: background must stay black`)
 }
 async function countLit(path,validate){

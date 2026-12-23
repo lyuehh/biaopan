@@ -5,7 +5,7 @@ export const zones=[
   ['app','WEATHER',97,52,290,40],
   ['app','SLEEP',44,94,78,71], ['data','FAT_BURNING',123,94,87,71],
   ['app','SUN_AND_MOON',211,94,110,71], ['app','WEATHER',322,94,109,71],
-  ['app','ALARM',15,167,290,113], ['app','CALENDAR',307,167,152,113],
+  ['app','ALARM',15,167,321,113], ['app','CALENDAR',338,167,127,113],
   ['data','STEP',20,282,86,76], ['data','DISTANCE',106,282,89,76],
   ['data','CAL',195,282,90,76], ['app','SLEEP',285,282,88,76],
   ['data','BIO_CHARGE',373,282,87,76],
