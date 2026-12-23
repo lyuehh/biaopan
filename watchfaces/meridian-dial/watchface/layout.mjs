@@ -34,14 +34,11 @@ export function batteryState(raw){
   return {text:pct+'%',width:pct===0?0:Math.max(1,Math.round(batterySlot.w*pct/100))}
 }
 export const levels = [['weather','WEATHER',102,51,36,34,29]]
-export const tabs = [[62,'步数',warm.lemon],[150,'','#844526'],[240,'卡路里',warm.orange],[329,'睡眠评分',warm.berry,'#fff0f3'],[417,'HBC',warm.rose]]
+export const tabs = [[62,'steps',warm.lemon],[150,'distance','#844526'],[240,'cal',warm.orange],[329,'score',warm.berry,'#fff0f3'],[417,'charge',warm.rose]]
 
 export function sleepTime(minutes) {
   if(!Number.isInteger(minutes)||minutes<=0||minutes>1440)return '--'
   return Math.floor(minutes/60)+'h'+(minutes%60<10?'0':'')+minutes%60
-}
-export function weekday(day) {
-  return Number.isInteger(day)&&day>=1&&day<=7?'周'+'一二三四五六日'[day-1]:'--'
 }
 export function distance(m,imperial) {
   const n=m/(imperial?1609.344:1000)

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import { zones,hitImage,installShortcuts } from '../watchface/shortcuts.mjs'
-import { clock, separators, distance, fields, fonts, levels, goalPercent, metrics, weekday, sleepTime, batterySlot, batteryState } from '../watchface/layout.mjs'
+import { clock, separators, distance, fields, fonts, levels, goalPercent, metrics, sleepTime, batterySlot, batteryState } from '../watchface/layout.mjs'
+import { copy,localeFor,weekday,dateLabel,stressLabel,minutesLabel,distanceLabel } from '../watchface/locale.mjs'
 
 const root=new URL('../',import.meta.url),dir='assets/t-rex-3/'
 const png=path=>sharp(decodeURIComponent(new URL(path,root).pathname))
@@ -10,6 +11,20 @@ async function size(path,w,h){
   assert.deepEqual([meta.width,meta.height],[w,h],path)
 }
 for(const [name,w] of [['preview.png',480],['preview-360.png',360],[dir+'preview_en.png',324],[dir+'bg.png',480]])await size(name,w,w)
+for(const [name,w] of [['preview-en.png',480],['preview-en-360.png',360],[dir+'preview_sc.png',324],[dir+'bg_en.png',480]])await size(name,w,w)
+assert.deepEqual([0,1,2,5,undefined].map(localeFor),['zh','zh','en','en','en'])
+assert.deepEqual([1,7,0].map(d=>weekday(d,'en')),['Mon','Sun','--'])
+assert.deepEqual([dateLabel('en',9,30),dateLabel('zh',2,8),dateLabel('en',0,1)],['Sep 30','02月08日','--'])
+assert.deepEqual([0,39,40,60,80].map(v=>stressLabel('en',v)),copy.en.stress)
+assert.deepEqual([distanceLabel('en',false),distanceLabel('en',true),distanceLabel('zh',true)],['km','mi','英里'])
+assert.deepEqual([minutesLabel('en','35'),minutesLabel('en','1440'),minutesLabel('en','--')],['35 min','1440m','--'])
+for(const [key,label] of [['burnTime',minutesLabel('en','999')],['burnTime',minutesLabel('en','1440')],['stressLabel','Moderate'],['date',dateLabel('en',9,30)]]){
+  const [,,,w,z]=fields.find(f=>f[0]===key)
+  const {width}=await sharp({text:{text:label,font:`Arial Bold ${z}`,dpi:72}}).metadata()
+  assert.ok(width<=w,`${label}: ${width}px > ${w}px`)
+}
+assert.ok(!/\p{Script=Han}/u.test(JSON.stringify(copy.en)))
+assert.notDeepEqual(await png(dir+'preview_en.png').raw().toBuffer(),await png(dir+'preview_sc.png').raw().toBuffer())
 const targets={
   STEP:['goal','steps'], WEATHER:['weather','temp','low','high','wind','uv','humidity'],
   SLEEP:['sleepTime','sleep'], FAT_BURNING:['burnTime'], SUN_AND_MOON:['rise','set'],
@@ -41,7 +56,8 @@ zones.forEach(([kind,target],i)=>{
   if(kind==='app')router['SYSTEM_APP_'+target]=i+1
   else if(target!=='BIO_CHARGE')ui.data_type[target]=i
 })
-installShortcuts(ui,router,m=>messages.push(m))
+let lang='zh'
+installShortcuts(ui,router,m=>messages.push(m),()=>lang)
 for(const [i,[kind,target,x,y,w,h]] of zones.entries()){
   for(const [,,a,b,c,d] of zones.slice(0,i))
     assert.ok(x+w<=a||a+c<=x||y+h<=b||b+d<=y,'overlapping zones: '+target)
@@ -60,8 +76,9 @@ for(const [i,[kind,target,x,y,w,h]] of zones.entries()){
   }
 }
 router.checkSystemApp=()=>false
+lang='en'
 pressed[zones.findIndex(z=>z[0]==='app')][1].click_func()
-assert.ok(messages.pop().content);assert.equal(opened.length,0)
+assert.equal(messages.pop().content,copy.en.unsupported);assert.equal(opened.length,0)
 for(const [g,,, ,w,h,n] of levels)for(let i=0;i<n;i++)await size(`${dir}${g}_${i}.png`,w,h)
 for(const [g,[w,h]] of Object.entries(fonts))for(let i=0;i<10;i++)await size(`${dir}${g}_${i}.png`,w,h)
 const extremes={temp:'-100c',low:'-100d',high:'100d',wind:'12级',rise:'23:59',set:'23:59',
@@ -83,14 +100,14 @@ const active=fields.concat(metrics,levels).map(([k])=>k)
 for(const key of ['goal','sleep','sleepTime','burnTime','rhr','week','date','battery'])assert.ok(active.includes(key))
 for(const key of ['city','lunar','moon','branch','vo2','spo2','alt','pressure'])assert.ok(!active.includes(key))
 for(const [v,out] of [[452,'7h32'],[601,'10h01'],[1440,'24h00'],[0,'--'],[undefined,'--']])assert.equal(sleepTime(v),out)
-assert.deepEqual([1,7,0].map(weekday),['周一','周日','--'])
+assert.deepEqual([1,7,0].map(d=>weekday(d,'zh')),['周一','周日','--'])
 for(const [pct,width] of [[0,0],[1,1],[25,10],[50,20],[75,30],[100,40]])
   assert.deepEqual(batteryState(pct),{text:pct+'%',width})
 for(const v of [-1,101,undefined,NaN])assert.deepEqual(batteryState(v),{text:'--',width:0})
 const {x:left,y:top,w:width,h:height}=batterySlot
 const fill=await png('preview.png').extract({left,top,width,height}).removeAlpha().raw().toBuffer()
 for(let i=0;i<width*height;i++)assert.equal(fill.readUIntBE(i*3,3),i%width<30?0xffc152:0x232a28)
-for(const image of [dir+'bg.png','preview.png']){
+for(const image of [dir+'bg.png',dir+'bg_en.png','preview.png','preview-en.png']){
   const pixels=await png(image).removeAlpha().raw().toBuffer()
   for(const [x,y] of [[240,30],[240,86],[225,174],[333,220],[245,278],[241,291],[240,438]])
     assert.equal(pixels.readUIntBE((480*y+x)*3,3),0,`${image}: background must stay black`)
@@ -103,7 +120,7 @@ async function countLit(path,validate){
   }
   return count
 }
-await countLit('preview.png',(x,y)=>assert.ok(Math.hypot(x-239.5,y-239.5)<238.8,'outside safe circle'))
+for(const file of ['preview.png','preview-en.png'])await countLit(file,(x,y)=>assert.ok(Math.hypot(x-239.5,y-239.5)<238.8,'outside safe circle'))
 for(const [,x,y,g] of clock.slice(0,2))assert.ok(x>=0&&y>=0&&x+2*fonts[g][0]<=480&&y+fonts[g][1]<=480)
 const lit=await Promise.all(Array.from({length:10},(_,i)=>countLit(`${dir}time_${i}.png`)))
 const sep=await countLit(dir+'separator.png')

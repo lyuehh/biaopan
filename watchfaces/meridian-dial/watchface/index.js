@@ -4,8 +4,9 @@ import * as router from '@zos/router'
 import { showToast } from '@zos/interaction'
 import { installShortcuts } from './shortcuts.mjs'
 import { getScene, SCENE_AOD } from '@zos/app'
-import { getDistanceUnit, DISTANCE_UNIT_IMPERIAL } from '@zos/settings'
-import { fields, metrics, fonts, clock, separators, levels, goalPercent, distance, sleepTime, weekday, batterySlot, batteryState, warm } from './layout.mjs'
+import { getDistanceUnit, DISTANCE_UNIT_IMPERIAL, getLanguage, getTemperatureUnit, TEMPERATURE_UNIT_FAHRENHEIT } from '@zos/settings'
+import { fields, metrics, fonts, clock, separators, levels, goalPercent, distance, sleepTime, batterySlot, batteryState, warm } from './layout.mjs'
+import { localeFor, backgroundFor, weekday, dateLabel, stressLabel, minutesLabel, distanceLabel } from './locale.mjs'
 
 const normal=ui.show_level.ONLY_NORMAL, aod=ui.show_level.ONLY_AOD
 const images=(g,n)=>Array.from({length:n},(_,i)=>`${g}_${i}.png`)
@@ -26,15 +27,17 @@ function drawClock(level){
 WatchFace({
   build(){
     drawClock(aod)
-    img('bg.png',0,0,normal)
+    let lang=localeFor(safe(getLanguage))
+    const background=img(backgroundFor(lang),0,0,normal)
     drawClock(normal)
     for(const [,type,cx,cy,g,unit,w] of metrics){
       const h=fonts[g][1], y=Math.round(cy-h/2), invalid=g+'_invalid.png'
       if(typeof ui.data_type[type]!=='number'){img(invalid,cx-11,y,normal);continue}
       const options={}
-      if(unit)for(const lang of ['sc','tc','en']){
-        options['unit_'+lang]=g+'_'+(unit==='temp'?'c':unit)+'.png'
-        options['imperial_unit_'+lang]=g+'_'+(unit==='temp'?'f':unit)+'.png'
+      if(unit)for(const suffix of ['sc','tc','en']){
+        if(unit==='grade'&&suffix==='en')continue
+        const symbol=unit==='temp'?(safe(getTemperatureUnit)===TEMPERATURE_UNIT_FAHRENHEIT?'f':'c'):unit
+        options['unit_'+suffix]=options['imperial_unit_'+suffix]=g+'_'+symbol+'.png'
       }
       ui.createWidget(ui.widget.TEXT_IMG,{x:Math.round(cx-w/2),y,w,h,align_h:ui.align.CENTER_H,
         type:ui.data_type[type],font_array:images(g,10),h_space:0,negative_image:g+'_neg.png',
@@ -59,17 +62,16 @@ WatchFace({
     let timer=null,statsMinute=-1
     function refresh(){
       const mm=time.getMonth(),dd=time.getDate()
-      set('week',weekday(time.getDay()))
-      const pad=n=>(n<10?'0':'')+n
-      set('date',pad(mm)+'月'+pad(dd)+'日')
+      set('week',weekday(time.getDay(),lang))
+      set('date',dateLabel(lang,mm,dd))
       set('goal',goalPercent(read('Step','getCurrent'),read('Step','getTarget')))
       const imperial=safe(getDistanceUnit)===DISTANCE_UNIT_IMPERIAL
-      set('distanceUnit',imperial?'英里':'公里')
+      set('distanceUnit',distanceLabel(lang,imperial))
       set('distance',distance(read('Distance','getCurrent'),imperial))
       const burn=number(read('FatBurning','getCurrent'),0,1440)
-      set('burnTime',burn==='--'?burn:burn+'分')
+      set('burnTime',minutesLabel(lang,burn))
       const stress=read('Stress','getCurrent'),s=stress&&stress.value
-      set('stressLabel',number(s,1,100)==='--'?'压力 --':s<40?'压力放松':s<60?'压力正常':s<80?'压力中等':'压力偏高')
+      set('stressLabel',stressLabel(lang,s))
       const battery=batteryState(read('Battery','getCurrent'))
       if(cache.battery!==battery.text){
         if(battery.width)batteryBar.setProperty(ui.prop.MORE,{...batterySlot,w:battery.width})
@@ -93,12 +95,14 @@ WatchFace({
     const pause=()=>{if(timer!==null){clearInterval(timer);timer=null}}
     const resume=()=>{
       if(timer!==null||getScene()===SCENE_AOD)return
+      const selected=localeFor(safe(getLanguage))
+      if(selected!==lang){lang=selected;background.setProperty(ui.prop.SRC,backgroundFor(lang))}
       for(const k of ['FatBurning','Distance','Stress','HeartRate','Battery','Step','Sleep'])
         if(!devices[k])devices[k]=safe(()=>new sensor[k]())
       statsMinute=-1;refresh();timer=setInterval(refresh,15000)
     }
     this.stop=pause
-    installShortcuts(ui,router,showToast)
+    installShortcuts(ui,router,showToast,()=>lang)
     ui.createWidget(ui.widget.WIDGET_DELEGATE,{pause_call:pause,resume_call:resume})
     resume()
   },

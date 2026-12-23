@@ -1,3 +1,4 @@
+import { copy } from './locale.mjs'
 // [destination kind, Zepp constant suffix, x, y, width, height].
 // Split the top and bottom rows around the system status and voice indicators.
 export const zones=[
@@ -16,7 +17,7 @@ export const zones=[
 ]
 export const hitImage=(w,h)=>`tap_${w}x${h}.png`
 
-export function installShortcuts(ui,router,notify){
+export function installShortcuts(ui,router,notify,getLocale=()=>'zh'){
   for(const [kind,target,x,y,w,h] of zones){
     const src=hitImage(w,h), props={x,y,w,h,show_level:ui.show_level.ONLY_NORMAL}
     if(kind==='data' && typeof ui.data_type[target]==='number'){
@@ -31,7 +32,7 @@ export function installShortcuts(ui,router,notify){
           return
         }
       }catch(_){ /* Some firmware versions do not expose the system app. */ }
-      notify({content:'当前固件不支持此详情入口'})
+      notify({content:copy[getLocale()].unsupported})
     }})
   }
 }

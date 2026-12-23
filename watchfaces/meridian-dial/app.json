@@ -4,7 +4,7 @@
     "appId": 1142639,
     "appName": "Meridian Dial",
     "appType": "watchface",
-    "version": { "code": 9, "name": "1.8.0" },
+    "version": { "code": 10, "name": "1.9.0" },
     "vender": "Amber Studio",
     "description": "Chinese instrument dial with weather, step goal, sleep score and resting heart rate.",
     "icon": "preview_en.png"
@@ -22,6 +22,6 @@
       "designWidth": 480
     }
   },
-  "i18n": { "zh-CN": { "appName": "子午仪" }, "en-US": { "appName": "Meridian Dial" } },
-  "defaultLanguage": "zh-CN"
+  "i18n": { "zh-CN": { "appName": "子午仪" }, "zh-TW": { "appName": "子午儀" }, "en-US": { "appName": "Meridian Dial" } },
+  "defaultLanguage": "en-US"
 }
