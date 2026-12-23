@@ -23,7 +23,7 @@ export const metrics = [
 export const fonts = {
   main:[14,32,25,'#f4f5f6'], small:[11,27,20,'#f4f5f6'],
   cold:[11,26,20,warm.lemon], hot:[11,26,20,warm.rose],
-  time:[46,94,96,'#fafafa']
+  time:[46,94,88,'#fafafa']
 }
 export const clock = [['hour',20,177,'time'],['minute',128,177,'time'],['second',236,177,'time']]
 export const separators=clock.slice(0,2).map(([,x,y])=>[x+2*fonts.time[0]+1,y])

@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { zones,hitImage } from '../watchface/shortcuts.mjs'
-import { mkdir, rm } from 'node:fs/promises'
+import { access, mkdir, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { fields, metrics, fonts, clock, separators, levels, tabs, sleepTime, batterySlot, batteryState, warm } from '../watchface/layout.mjs'
 import { copy, weekday, dateLabel, minutesLabel, distanceLabel, stressLabel, backgroundFor } from '../watchface/locale.mjs'
@@ -35,32 +35,26 @@ return bg
 }
 
 const symbols={deg:'°',pct:'%',c:'°C',f:'°F',neg:'-',colon:':',invalid:'--',grade:'级'}
-const roundedDigits=[
-  'M23 12C11 12 7 23 7 47S11 82 23 82 39 71 39 47 35 12 23 12Z',
-  'M12 23Q19 19 26 13V81',
-  'M8 28C9 9 35 6 38 25C42 46 13 61 8 80H38',
-  'M9 19C20 5 39 13 38 29Q38 44 22 45C44 45 44 68 33 78Q20 88 8 75',
-  'M32 80V14Q32 10 29 16L7 56Q5 60 10 60H40',
-  'M36 14H12L10 44C23 35 39 42 39 59C39 83 17 87 8 75',
-  'M33 13C17 17 7 35 7 58C7 87 39 91 39 62C39 38 15 36 8 54',
-  'M8 14H37Q40 14 37 20Q21 51 15 80',
-  'M23 45C5 41 4 13 23 12C42 13 41 41 23 45C1 50 2 81 23 82C44 81 45 50 23 45Z',
-  'M12 81C29 73 38 55 38 34C38 5 7 4 7 32C7 55 30 60 38 41'
-]
+const fontfile=root+'fonts/MapleMono-SC-NF-Light.ttf'
+await access(fontfile)
+for(const ch of '0123456789:'){
+  const [digitW,h,z,color]=fonts.time,w=ch===':'?14:digitW
+  const {data,info}=await sharp({text:{text:`<span foreground="${color}">${ch}</span>`,
+    font:`Maple Mono SC NF Light ${z}`,fontfile,dpi:72,rgba:true}}).png().toBuffer({resolveWithObject:true})
+  if(info.width>w||info.height>h)throw new Error(`Clock glyph ${ch} exceeds ${w}x${h}`)
+  await sharp({create:{width:w,height:h,channels:4,background:'#00000000'}})
+    .composite([{input:data,left:Math.floor((w-info.width)/2),top:Math.floor((h-info.height)/2)}])
+    .png().toFile(out+(ch===':'?'separator':'time_'+ch)+'.png')
+}
 function glyph(group,k){
-  const [digitW,h,z,color]=fonts[group], big=group==='time'
-  if(big){
-    return {w:digitW,h,body:`<path d="${roundedDigits[Number(k)]}" transform="scale(${digitW/46} ${h/94})" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`}
-  }
+  const [digitW,h,z,color]=fonts[group]
   const s=symbols[k]||k, w=({grade:16,deg:8,pct:Math.ceil(z*.9),c:z,f:z,neg:8,colon:6,invalid:22})[k]||digitW
   const body=`<g transform="translate(${w/2} 0)">${text(s,0,h/2,k==='grade'?15:z,color,700)}</g>`
   return {w,h,body}
 }
-for(const group of Object.keys(fonts))for(const k of [...'0123456789',...(group==='time'?[]:Object.keys(symbols))]){
+for(const group of Object.keys(fonts).filter(g=>g!=='time'))for(const k of [...'0123456789',...Object.keys(symbols)]){
   const {w,h,body}=glyph(group,k); await save(group+'_'+k,w,h,body)
 }
-const colon=dot(7,32,4,'#fafafa')+dot(7,63,4,'#fafafa')
-await save('separator',14,94,colon)
 // Remove the retired generated atlas when upgrading an existing workspace.
 for(let i=0;i<30;i++)await rm(out+`moon_${i}.png`,{force:true})
 for(let i=0;i<10;i++)await rm(out+`sec_${i}.png`,{force:true})
@@ -84,10 +78,10 @@ for(const [k,,x,y,group] of metrics){
   let left=x-gs.reduce((a,g)=>a+g.w,0)/2
   for(const g of gs){demo+=put(g.body,left,y-g.h/2);left+=g.w}
 }
-for(const [key,x,y,g] of clock)for(const [i,n] of [...({hour:'10',minute:'09',second:'36'})[key]].entries())
-  demo+=put(glyph(g,n).body,x+i*fonts[g][0],y)
-for(const [x,y] of separators)demo+=put(colon,x,y)
 const layers=[{input:svg(480,480,round(demo))},...levels.map(([key,,left,top])=>({input:out+key+'_0.png',left,top}))]
+for(const [key,x,y,g] of clock)for(const [i,n] of [...({hour:'10',minute:'09',second:'36'})[key]].entries())
+  layers.push({input:out+g+'_'+n+'.png',left:x+i*fonts[g][0],top:y})
+for(const [left,top] of separators)layers.push({input:out+'separator.png',left,top})
 const png=await sharp({create:{width:480,height:480,channels:4,background:'#00000000'}}).composite(layers).png().toBuffer()
 const stem=lang==='zh'?'preview':'preview-en'
 for(const [size,path] of [[480,root+stem+'.png'],[324,out+`preview_${lang==='zh'?'sc':'en'}.png`],[360,root+stem+'-360.png']])
