@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-import { hands, fields, weather, temperatures, tempCenter, tempGap, tildeWidth, batterySlot, batteryFill, dateLabel, metric, range } from '../watchface/layout.mjs'
+import { hands, fields, weather, temperatures, tempCenter, tempGap, tildeWidth, batterySlot, batteryFill, dateLabel, metric, range, localeFor, weatherSeries, reading } from '../watchface/layout.mjs'
 
 const asset='assets/t-rex-3/'
 async function size(path,w,h){
@@ -9,7 +9,14 @@ async function size(path,w,h){
 }
 for(const [path,px] of [['preview.png',480],['preview-hd.png',1440],['preview-360.png',360],[asset+'preview_en.png',324],[asset+'bg.png',480]])
   await size(path,px,px)
-for(let i=0;i<29;i++)await size(asset+`weather_${i}.png`,weather.w,weather.h)
+for(const [path,px] of [['preview-en.png',480],['preview-en-hd.png',1440],['preview-en-360.png',360],[asset+'preview_sc.png',324]])await size(path,px,px)
+assert.deepEqual([0,1,2,undefined].map(localeFor),['zh','en','en','en'])
+for(const lang of ['en','zh'])for(let i=0;i<29;i++){
+  const path=asset+weatherSeries(lang)+'_'+i+'.png'
+  await size(path,weather.w,weather.h)
+  const {data,info}=await sharp(path).extract({left:0,top:27,width:weather.w,height:26}).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+  for(let y=0;y<info.height;y++)for(const x of [0,weather.w-1])assert(data[(y*info.width+x)*4+3]<8,path+' label touches edge')
+}
 for(let i=0;i<10;i++){
   await size(asset+`clock_${i}.png`,17,40)
   await size(asset+`temp_${i}.png`,10,22)
@@ -33,6 +40,7 @@ assert.equal(metric(10000,9999),'--')
 assert.equal(range([0,null,250,50,251]),'50-250')
 assert.equal(range([]),'--')
 assert.equal(dateLabel(2,8,7),'02月08日 | 星期日')
+assert.equal(dateLabel(2,8,7,'en'),'Feb 8 | Sun')
 assert.deepEqual([0,50,100,undefined].map(batteryFill),[0,9,batterySlot.w,0])
 await size(asset+'degree.png',8,22)
 const [,low,high]=temperatures
@@ -44,8 +52,8 @@ for(const [k,[x,y,w,z]] of Object.entries(fields)){
   assert(Math.hypot(Math.abs(x-240)+w/2,Math.abs(y-240)+(z+9)/2)<238,k)
 }
 // Measure representative long labels independently of their layout boxes.
-for(const [k,value] of Object.entries({heart:'心率  250',steps:'步数  99999',range:'100-250',cal:'消耗  9999',
-  battery:'100%',date:dateLabel(12,31,4)})){
+for(const lang of ['zh','en'])for(const [k,value] of Object.entries({heart:reading(lang,'heart',250),steps:reading(lang,'steps',99999),range:'100-250',cal:reading(lang,'cal',9999),
+  battery:'100%',date:dateLabel(12,31,4,lang)})){
   const [,,w,z]=fields[k]
   const buf=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="60"><text x="8" y="40" font-family="Arial, PingFang SC, sans-serif" font-weight="600" font-size="${z}" fill="white">${value}</text></svg>`)
   const {info}=await sharp(buf).trim().png().toBuffer({resolveWithObject:true})

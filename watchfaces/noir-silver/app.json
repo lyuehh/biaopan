@@ -2,7 +2,7 @@
   "configVersion": "v2",
   "app": {
     "appId": 1143685, "appName": "Noir Silver", "appType": "watchface",
-    "version": {"code": 2, "name": "1.1.0"}, "vender": "Amber Studio",
+    "version": {"code": 3, "name": "1.2.0"}, "vender": "Amber Studio",
     "description": "Faceted silver hands and applied numerals on a black dial.", "icon": "preview_en.png"
   },
   "permissions": ["data:user.hd.step", "data:user.hd.calorie", "data:user.hd.heart_rate"],
@@ -15,6 +15,6 @@
       {"name": "Amazfit T-Rex 3", "deviceSource": 8716547}
     ], "designWidth": 480
   }},
-  "i18n": {"zh-CN": {"appName": "曜银"}, "zh-TW": {"appName": "曜銀"}, "en-US": {"appName": "Noir Silver"}},
-  "defaultLanguage": "zh-CN"
+  "i18n": {"zh-CN": {"appName": "曜银"}, "en-US": {"appName": "Noir Silver"}},
+  "defaultLanguage": "en-US"
 }

@@ -1,8 +1,8 @@
 import * as ui from '@zos/ui'
 import * as sensor from '@zos/sensor'
 import { getScene, SCENE_AOD } from '@zos/app'
-import { getTemperatureUnit, TEMPERATURE_UNIT_FAHRENHEIT } from '@zos/settings'
-import { hands, fields, weather, temperatures, dateLabel, metric, range, batterySlot, batteryFill } from './layout.mjs'
+import { getLanguage, getTemperatureUnit, TEMPERATURE_UNIT_FAHRENHEIT } from '@zos/settings'
+import { hands, fields, weather, temperatures, dateLabel, metric, range, batterySlot, batteryFill, localeFor, weatherSeries, reading } from './layout.mjs'
 
 const normal=ui.show_level.ONLY_NORMAL, idle=ui.show_level.ONLY_AOD
 const safe=f=>{try{return f()}catch(_){return undefined}}
@@ -19,6 +19,7 @@ function pointers(level){
 }
 WatchFace({
   build(){
+    const lang=localeFor(safe(getLanguage))
     img('bg.png',0,0,normal)
     const charge=ui.createWidget(ui.widget.FILL_RECT,{...batterySlot,w:1,show_level:normal})
     const views={},last={}
@@ -30,7 +31,7 @@ WatchFace({
     function set(k,text){
       if(last[k]!==text){views[k].setProperty(ui.prop.TEXT,text);last[k]=text}
     }
-    ui.createWidget(ui.widget.IMG_LEVEL,{...weather,type:ui.data_type.WEATHER,image_array:seq('weather',29),
+    ui.createWidget(ui.widget.IMG_LEVEL,{...weather,type:ui.data_type.WEATHER,image_array:seq(weatherSeries(lang),29),
       image_length:29,show_level:normal})
     for(const [type,x,y,w,align] of temperatures){
       const unit=type==='WEATHER_CURRENT', opts={}
@@ -55,9 +56,9 @@ WatchFace({
     const read=(k,method)=>safe(()=>devices[k][method]())
     let timer=null,lastMinute=-1
     function refresh(){
-      set('heart','心率  '+metric(read('HeartRate','getLast'),250,1))
-      set('steps','步数  '+metric(read('Step','getCurrent'),99999))
-      set('cal','消耗  '+metric(read('Calorie','getCurrent'),9999))
+      set('heart',reading(lang,'heart',metric(read('HeartRate','getLast'),250,1)))
+      set('steps',reading(lang,'steps',metric(read('Step','getCurrent'),99999)))
+      set('cal',reading(lang,'cal',metric(read('Calorie','getCurrent'),9999)))
       const level=read('Battery','getCurrent'), b=metric(level,100), width=batteryFill(level)
       if(last.fill!==width){
         if(width)charge.setProperty(ui.prop.MORE,{...batterySlot,w:width})
@@ -70,7 +71,7 @@ WatchFace({
       lastMinute=minute
       set('range',range(read('HeartRate','getToday')))
       set('period',time.getHourFormat()===sensor.TIME_HOUR_FORMAT_12?(time.getHours()<12?'AM':'PM'):'')
-set('date',dateLabel(time.getMonth(),time.getDate(),time.getDay()))
+      set('date',dateLabel(time.getMonth(),time.getDate(),time.getDay(),lang))
     }
     const pause=()=>{if(timer!==null){clearInterval(timer);timer=null}}
     const resume=()=>{

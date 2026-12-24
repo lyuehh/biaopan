@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { mkdir, readFile } from 'node:fs/promises'
-import { hands, fields, weather, temperatures, tempCenter, tildeWidth, batterySlot, batteryFill, dateLabel } from '../watchface/layout.mjs'
+import { hands, fields, weather, temperatures, tempCenter, tildeWidth, batterySlot, batteryFill, dateLabel, reading, weatherSeries } from '../watchface/layout.mjs'
 
 const out='assets/t-rex-3'
 await mkdir(out,{recursive:true})
@@ -85,35 +85,45 @@ await asset(8,40,text(':',4,20,27),'colon')
 for(const [n,v,w] of [['neg','-',7],['temp_invalid','--',17],['c','°C',20],['f','°F',20],['degree','°',8]])
   await asset(w,22,text(v,w/2,11,16),n)
 const labels='多云 阵雨 阵雪 晴 阴 小雨 小雪 中雨 中雪 大雪 大雨 沙尘暴 雨夹雪 雾 霾 雷阵雨 暴雪 浮尘 特大暴雨 雨加冰雹 雷雨冰雹 大暴雨 扬尘 强沙尘暴 暴雨 -- 多云 阵雨 晴'.split(' ')
-let sun=''
+const english=['Cloudy','Showers','Flurries','Sunny','Overcast','Lt rain','Lt snow','Rain','Snow','Hv snow','Hv rain','Sand','Sleet','Fog','Haze','T-storm','Blizzard','Dust','Deluge','Ice rain','T-hail','Downpour','Dusty','Hv sand','Rainstorm','--','Cloudy','Showers','Clear']
+const sun={}
 for(const [i,label] of labels.entries()){
   const raw=await readFile(`../field-gauge/assets/t-rex-3/weather_${i}.png`)
   const icon=i===3?`<g transform="translate(29.5 13)" stroke="#ffc35f" stroke-width="2.2" stroke-linecap="round">
     ${Array.from({length:8},(_,k)=>`<path transform="rotate(${k*45})" d="M0 -9v-2.5"/>`).join('')}
     <circle r="6.4" fill="#ffca69"/></g>`:
     `<image x="16" y="0" width="27" height="26" xlink:href="data:image/png;base64,${raw.toString('base64')}"/>`
-  const art=icon+text(label,29.5,39,label.length>3?13:16)
-  await asset(weather.w,weather.h,art,'weather_'+i)
-  if(i===3)sun=art
+  for(const lang of ['zh','en']){
+    const word=lang==='zh'?label:english[i]
+    const size=lang==='zh'?(word.length>3?13:16):Math.min(15,Math.floor(92/word.length))
+    const art=icon+text(word,29.5,39,size)
+    await asset(weather.w,weather.h,art,weatherSeries(lang)+'_'+i)
+    if(i===3)sun[lang]=art
+  }
 }
-const sample={heart:'心率  86',range:'55-117',steps:'步数  8670',cal:'消耗  280',digital:'10:09',
-  date:dateLabel(2,8,7),battery:'75%'}
-let example=plate+`<g transform="translate(${weather.x} ${weather.y})">${sun}</g>`+
+let common=
   text('22°C',tempCenter,121,17)+`<rect x="${batterySlot.x}" y="${batterySlot.y}" width="${batteryFill(75)}" height="${batterySlot.h}" fill="#${batterySlot.color.toString(16)}"/>`
 // Use the native tile widths and anchors so both gaps match the device layout.
 for(const [i,value] of ['12','24'].entries()){
   const [ ,x,y,w,align]=temperatures[i+1]
   const left=align==='RIGHT'?x+w-(value.length*10+8):x
-  for(const [j,digit] of [...value].entries())example+=text(digit,left+j*10+5,y+11,17)
-  example+=text('°',left+value.length*10+4,y+11,16)
+  for(const [j,digit] of [...value].entries())common+=text(digit,left+j*10+5,y+11,17)
+  common+=text('°',left+value.length*10+4,y+11,16)
 }
-for(const [k,v] of Object.entries(sample)){
-  const [x,y,,z]=fields[k]
-  example+=text(v,x,y,z,k==='digital'?700:600)
-}
+let overlay=''
 for(const [i,h] of hands.entries()){
-  example+=`<g transform="translate(240 240) rotate(${[304.5,54,216][i]}) translate(${-(h.w-1)/2} ${-h.pivot})">${blade(h)}</g>`
+  overlay+=`<g transform="translate(240 240) rotate(${[304.5,54,216][i]}) translate(${-(h.w-1)/2} ${-h.pivot})">${blade(h)}</g>`
 }
-example+=`<g transform="translate(232 232)">${cap}</g>`
-for(const [path,px] of [['preview.png',480],['preview-hd.png',1440],['preview-360.png',360],[`${out}/preview_en.png`,324]])
-  await render(480,480,example,path,px/480)
+overlay+=`<g transform="translate(232 232)">${cap}</g>`
+for(const lang of ['zh','en']){
+  const sample={heart:reading(lang,'heart',86),range:'55-117',steps:reading(lang,'steps',8670),cal:reading(lang,'cal',280),
+    digital:'10:09',date:dateLabel(2,8,7,lang),battery:'75%'}
+  let example=plate+`<g transform="translate(${weather.x} ${weather.y})">${sun[lang]}</g>`+common
+  for(const [k,v] of Object.entries(sample)){
+    const [x,y,,z]=fields[k]
+    example+=text(v,x,y,z,k==='digital'?700:600)
+  }
+  const base=lang==='zh'?'preview':'preview-en', suffix=lang==='zh'?'sc':'en'
+  for(const [path,px] of [[base+'.png',480],[base+'-hd.png',1440],[base+'-360.png',360],[`${out}/preview_${suffix}.png`,324]])
+    await render(480,480,example+overlay,path,px/480)
+}

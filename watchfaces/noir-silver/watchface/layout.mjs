@@ -31,4 +31,12 @@ export function range(samples) {
   }
   return low===Infinity ? '--' : low+'-'+high
 }
-export const dateLabel=(m,d,day)=>pad(m)+'月'+pad(d)+'日 | 星期'+'一二三四五六日'[day-1]
+export const localeFor=code=>code===0?'zh':'en'
+export const weatherSeries=lang=>lang==='zh'?'weather':'weather_en'
+const labels={zh:{heart:'心率',steps:'步数',cal:'消耗'},en:{heart:'HR',steps:'Steps',cal:'kcal'}}
+export const reading=(lang,key,value)=>lang==='en'&&key==='cal'?value+' kcal':labels[lang][key]+'  '+value
+const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
+const days='Mon Tue Wed Thu Fri Sat Sun'.split(' ')
+export const dateLabel=(m,d,day,lang='zh')=>lang==='en'
+  ?months[m-1]+' '+d+' | '+days[day-1]
+  :pad(m)+'月'+pad(d)+'日 | 星期'+'一二三四五六日'[day-1]
